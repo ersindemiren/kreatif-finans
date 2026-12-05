@@ -95,6 +95,24 @@ export default function SatisTablosu({ satis, satisError, months, kurUSD, ozet }
   const totalFee = sum(scopedRows, 'FEE');
   const totalProje = sum(scopedRows, 'PROJE');
 
+  // Pareto (80/20): seçili dönemde markaları gelire göre sırala; en büyük %20 marka gelirin ne kadarını getiriyor,
+  // gelirin %80'ine kaç marka ile ulaşılıyor. (Marka filtresinden bağımsız, dönemdeki tüm Fee + Proje satırları)
+  const pareto = (() => {
+    const map = {};
+    periodRows.forEach((r) => { map[r.marka] = (map[r.marka] || 0) + r.tutar; });
+    const vals = Object.values(map).filter((v) => v > 0).sort((x, y) => y - x);
+    const n = vals.length;
+    const toplam = vals.reduce((a, v) => a + v, 0);
+    if (n < 2 || !toplam) return null;
+    const top = Math.max(1, Math.ceil(n * 0.2));
+    const topPay = vals.slice(0, top).reduce((a, v) => a + v, 0) / toplam;
+    let acc = 0;
+    let k = 0;
+    while (k < n && acc < toplam * 0.8) { acc += vals[k]; k += 1; }
+    return { n, top, topPay, k, kOran: k / n };
+  })();
+  const fmtPct0 = (v) => `%${Math.round(v * 100)}`;
+
   const rangeLabel = (() => {
     if (period !== 'Toplam') return period;
     if (!monthsWithData.length) return '';
@@ -244,10 +262,21 @@ export default function SatisTablosu({ satis, satisError, months, kurUSD, ozet }
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+      <div className={`grid grid-cols-3 gap-2 sm:gap-4 ${!brand && pareto ? 'sm:grid-cols-4' : ''}`}>
         <Box label={period === 'Toplam' ? 'Toplam Satış' : `${period} Satış`} value={totalAll} />
         <Box label="Aylık Fee" value={totalFee} />
         <Box label="Proje" value={totalProje} />
+        {!brand && pareto && (
+          <div className={`${CARD} p-4 col-span-3 sm:col-span-1`}>
+            <span className="text-xs text-slate-500 dark:text-slate-400">Pareto Oranı</span>
+            <div className="text-base sm:text-xl lg:text-2xl font-semibold text-slate-900 dark:text-slate-50 tabular-nums mt-1 whitespace-nowrap">
+              %20 → {fmtPct0(pareto.topPay)}
+            </div>
+            <span className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 block leading-snug">
+              İlk {pareto.top} marka (%20) satışın {fmtPct0(pareto.topPay)}'ini getiriyor · %80'e {pareto.k}/{pareto.n} marka (%{Math.round(pareto.kOran * 100)}) ile ulaşılıyor{rangeLabel ? ` (${rangeLabel})` : ''}
+            </span>
+          </div>
+        )}
       </div>
 
       {showLoss && (() => {
