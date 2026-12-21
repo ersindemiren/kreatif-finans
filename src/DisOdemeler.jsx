@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, Trash2, Pencil, Printer, X } from 'lucide-react';
 import { api } from './lib/auth.js';
+import { DEPARTMANLAR } from './lib/sure.js';
 
 const CARD = 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800';
 const INPUT = 'w-full border border-slate-200 dark:border-slate-700 dark:bg-slate-900 rounded-lg px-3 py-2 text-sm outline-none focus:border-slate-400';
@@ -9,7 +10,8 @@ const BTN = 'px-3 py-1.5 rounded-lg text-sm font-medium border border-slate-200 
 const BTN_DARK = 'px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-900 text-white hover:bg-slate-800 transition-colors disabled:opacity-50';
 const BTN_GREEN = 'px-3 py-1.5 rounded-lg text-sm font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-const KATEGORILER = ['Serbest Çalışan', 'Prodüksiyon', 'Yazılım / Lisans', 'Medya / Mecra', 'Diğer'];
+// Kategori: SERBEST ÇALIŞAN + ajansın 4 departmanı (Süre Analiz departman listesiyle aynı)
+const KATEGORILER = ['SERBEST ÇALIŞAN', ...DEPARTMANLAR.filter((d) => !d.startsWith('DİĞER'))];
 
 // Kuruşu yoksa ,00 yazılmaz (45.000); varsa iki haneli gösterilir (45.000,50)
 const tl = (n) => { const v = Math.round((n || 0) * 100) / 100; return new Intl.NumberFormat('tr-TR', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }).format(v); };
