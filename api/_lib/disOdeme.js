@@ -64,6 +64,19 @@ export async function islemDisOdeme(g) {
       k.hr.push({ id: yeniId(), t: 'od', d: g.tarih, a: metin(g.aciklama, 300) || 'Ödeme', m: '', u });
       break;
     }
+    case 'hareketDuzenle': {
+      const k = bul(g.kayit);
+      const h = k.hr.find((x) => x.id === g.id);
+      if (!h) throw new Error('Hareket bulunamadı');
+      if (!tarihOk(g.tarih)) throw new Error('Geçerli bir tarih girin');
+      const a = metin(g.aciklama, 300);
+      if (h.t === 'is' && !a) throw new Error('İş açıklaması gerekli');
+      h.u = tutarAl();
+      h.d = g.tarih;
+      h.a = a || 'Ödeme';
+      if (h.t === 'is') h.m = metin(g.marka, 80).toLocaleUpperCase('tr-TR');
+      break;
+    }
     case 'hareketSil': {
       const k = bul(g.kayit);
       const yeni = k.hr.filter((h) => h.id !== g.id);

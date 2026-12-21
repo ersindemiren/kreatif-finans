@@ -1,6 +1,6 @@
 // Yönetim > Dış Ödemeler: ödeme yapılacak kişi/firma kaydı, iş + ücret girişi, ödeme (bakiyeden düşer) ve ekstre.
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2, Plus, Trash2, Printer, X } from 'lucide-react';
+import { Loader2, Plus, Trash2, Pencil, Printer, X } from 'lucide-react';
 import { api } from './lib/auth.js';
 
 const CARD = 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800';
@@ -71,6 +71,8 @@ export default function DisOdemeler() {
   };
   const isEkle = () => islem({ op: 'isEkle', kayit: k.id, aciklama: f.aciklama, tutar: oku(f.tutar), tarih: f.tarih, marka: f.marka }, 'İş eklendi, bakiye güncellendi');
   const odemeYap = () => islem({ op: 'odemeYap', kayit: k.id, aciklama: f.aciklama, tutar: oku(f.tutar), tarih: f.tarih }, 'Ödeme bakiyeden düşüldü');
+  const duzenleAc = (h) => ac('duzenle', { id: h.id, t: h.t, aciklama: h.a, tutar: tl(h.u), tarih: h.d, marka: h.m || '' });
+  const duzenle = () => islem({ op: 'hareketDuzenle', kayit: k.id, id: f.id, aciklama: f.aciklama, tutar: oku(f.tutar), tarih: f.tarih, marka: f.marka }, 'Hareket güncellendi, bakiye yeniden hesaplandı');
   const sil = (h) => { if (window.confirm(`“${h.a}” hareketi silinsin mi?`)) islem({ op: 'hareketSil', kayit: k.id, id: h.id }, 'Hareket silindi'); };
   const kayitSil = () => { if (window.confirm(`“${k.ad}” kaydı silinsin mi?`)) islem({ op: 'kayitSil', kayit: k.id }, 'Kayıt silindi', () => setSec(null)); };
 
@@ -169,7 +171,7 @@ export default function DisOdemeler() {
                 <table className="w-full text-[13px] min-w-[560px]">
                   <thead><tr className="text-left text-[11px] text-slate-500 border-b border-slate-200 dark:border-slate-700">
                     <th className="py-2 pr-2 font-semibold">Tarih</th><th className="pr-2 font-semibold">İşlem</th><th className="pr-2 font-semibold">Açıklama</th>
-                    <th className="pr-2 text-right font-semibold">İş Tutarı</th><th className="pr-2 text-right font-semibold">Ödeme</th><th className="text-right font-semibold">Bakiye</th><th className="w-6" />
+                    <th className="pr-2 text-right font-semibold">İş Tutarı</th><th className="pr-2 text-right font-semibold">Ödeme</th><th className="text-right font-semibold">Bakiye</th><th className="w-14" />
                   </tr></thead>
                   <tbody>
                     {satirlar.map((h) => (
@@ -180,7 +182,7 @@ export default function DisOdemeler() {
                         <td className="pr-2 text-right tabular-nums">{h.t === 'is' ? tl(h.u) : ''}</td>
                         <td className="pr-2 text-right tabular-nums text-emerald-600">{h.t === 'od' ? tl(h.u) : ''}</td>
                         <td className="text-right tabular-nums font-semibold">{tl(h.run)}</td>
-                        <td className="text-right"><button className="text-slate-300 hover:text-rose-500 p-1" onClick={() => sil(h)} title="Hareketi sil"><Trash2 size={13} /></button></td>
+                        <td className="text-right whitespace-nowrap"><button className="text-slate-300 hover:text-slate-700 p-1" onClick={() => duzenleAc(h)} title="Hareketi düzenle"><Pencil size={13} /></button><button className="text-slate-300 hover:text-rose-500 p-1" onClick={() => sil(h)} title="Hareketi sil"><Trash2 size={13} /></button></td>
                       </tr>
                     ))}
                     {satirlar.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-slate-400">Henüz hareket yok. “İş / Ücret Ekle” ile başlayın.</td></tr>}
@@ -225,6 +227,18 @@ export default function DisOdemeler() {
           <Alan etiket="Açıklama (isteğe bağlı)"><input className={INPUT} value={f.aciklama || ''} onChange={(e) => setF({ ...f, aciklama: e.target.value })} placeholder="Örn. Havale, 1. taksit" /></Alan>
           {hata && <div className="text-xs text-rose-600 mt-3">{hata}</div>}
           <div className="flex justify-end gap-2 mt-4"><button className={BTN} onClick={() => setModal(null)}>Vazgeç</button><button className={BTN_GREEN} disabled={busy} onClick={odemeYap}>Ödemeyi Kaydet</button></div>
+        </Modal>
+      )}
+      {modal === 'duzenle' && k && (
+        <Modal baslik={f.t === 'is' ? 'İşi Düzenle' : 'Ödemeyi Düzenle'} alt={k.ad.toLocaleUpperCase('tr-TR')} onClose={() => setModal(null)}>
+          <Alan etiket={f.t === 'is' ? 'İş açıklaması' : 'Açıklama'}><textarea className={INPUT} rows={2} value={f.aciklama || ''} onChange={(e) => setF({ ...f, aciklama: e.target.value })} /></Alan>
+          <div className="grid grid-cols-2 gap-3">
+            <Alan etiket={f.t === 'is' ? 'Ücret (₺)' : 'Ödenen tutar (₺)'}><input className={INPUT} inputMode="decimal" value={f.tutar || ''} onChange={(e) => setF({ ...f, tutar: e.target.value })} /></Alan>
+            <Alan etiket="Tarih"><input className={INPUT} type="date" value={f.tarih || ''} onChange={(e) => setF({ ...f, tarih: e.target.value })} /></Alan>
+          </div>
+          {f.t === 'is' && <Alan etiket="İlgili marka (isteğe bağlı)"><input className={INPUT} value={f.marka || ''} onChange={(e) => setF({ ...f, marka: e.target.value })} /></Alan>}
+          {hata && <div className="text-xs text-rose-600 mt-3">{hata}</div>}
+          <div className="flex justify-end gap-2 mt-4"><button className={BTN} onClick={() => setModal(null)}>Vazgeç</button><button className={BTN_DARK} disabled={busy} onClick={duzenle}>Kaydet</button></div>
         </Modal>
       )}
       {modal === 'ekstre' && k && ekstre && (
