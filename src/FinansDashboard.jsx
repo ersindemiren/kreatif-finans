@@ -1346,7 +1346,7 @@ export default function FinansDashboard({ data, user, izleniyor, onViewAs, basla
             </Suspense>
           )}
           {page === 'disOdemeler' && menuIzinli.includes('disOdemeler') && (
-            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Yükleniyor...</div>}><DisOdemeler /></Suspense>
+            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Yükleniyor...</div>}><DisOdemeler admin={user?.role === 'admin'} /></Suspense>
           )}
           {page === 'feeTakip' && <FeeTakip feeTakip={data.feeTakip} feeTakipError={data.feeTakipError} pasifMarkalar={pasifMarkalar} satisRows={data.satis?.rows} kurUSD={data.kurUSD} />}
           {page === 'yorumlar' && (

@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET') return json(res, 200, { kayitlar: await readDisOdemeler() });
     if (req.method === 'PUT') {
       if (!sameOriginJson(req)) return json(res, 403, { error: 'İstek reddedildi' });
-      return json(res, 200, { kayitlar: await islemDisOdeme(await readBody(req)) });
+      return json(res, 200, { kayitlar: await islemDisOdeme(await readBody(req), me.role) });
     }
     return json(res, 405, { error: 'Yöntem desteklenmiyor' });
   } catch (err) {

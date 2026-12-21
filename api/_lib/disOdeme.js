@@ -30,7 +30,8 @@ export async function readDisOdemeler() {
 }
 const yaz = async (kayitlar) => { await store.write({ kayitlar }); return kayitlar; };
 
-export async function islemDisOdeme(g) {
+export async function islemDisOdeme(g, rol) {
+  if ((g.op === 'kayitAc' || g.op === 'kayitSil') && rol !== 'admin') throw new Error('Kayıt açma ve silme yalnızca admin yetkisindedir');
   const kayitlar = await readDisOdemeler();
   const bul = (id) => {
     const k = kayitlar.find((x) => x.id === id);

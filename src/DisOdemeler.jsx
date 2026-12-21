@@ -8,9 +8,13 @@ const INPUT = 'w-full border border-slate-200 dark:border-slate-700 dark:bg-slat
 const BTN = 'px-3 py-1.5 rounded-lg text-sm font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors';
 const BTN_DARK = 'px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-900 text-white hover:bg-slate-800 transition-colors disabled:opacity-50';
 const BTN_GREEN = 'px-3 py-1.5 rounded-lg text-sm font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
+const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const KATEGORILER = ['Serbest Çalışan', 'Prodüksiyon', 'Yazılım / Lisans', 'Medya / Mecra', 'Diğer'];
 
-const tl = (n) => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
+// Kuruşu yoksa ,00 yazılmaz (45.000); varsa iki haneli gösterilir (45.000,50)
+const tl = (n) => { const v = Math.round((n || 0) * 100) / 100; return new Intl.NumberFormat('tr-TR', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }).format(v); };
+// Eksi tutar -₺3.499 biçiminde yazılır
+const TL = (n) => `${n < -0.005 ? '-' : ''}₺${tl(Math.abs(n))}`;
 const bugun = () => new Date().toISOString().slice(0, 10);
 const trTarih = (s) => { const [y, m, d] = String(s).split('-'); return `${d}.${m}.${y}`; };
 const oku = (t) => { const n = parseFloat(String(t).trim().replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
@@ -33,7 +37,7 @@ const Alan = ({ etiket, children }) => (
   <label className="block mt-3 text-xs text-slate-500 dark:text-slate-400">{etiket}<div className="mt-1 text-slate-900 dark:text-slate-100">{children}</div></label>
 );
 
-export default function DisOdemeler() {
+export default function DisOdemeler({ admin = false }) {
   const [kayitlar, setKayitlar] = useState(null);
   const [hata, setHata] = useState('');
   const [not, setNot] = useState('');
@@ -43,6 +47,8 @@ export default function DisOdemeler() {
   const [f, setF] = useState({});
   const [ekA, setEkA] = useState('');
   const [ekB, setEkB] = useState(bugun());
+  const [rYil, setRYil] = useState('2026');
+  const [rKisi, setRKisi] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -91,6 +97,24 @@ export default function DisOdemeler() {
     return { dev, ic, run, ti: ic.filter((h) => h.t === 'is').reduce((a, h) => a + h.u, 0), to: ic.filter((h) => h.t === 'od').reduce((a, h) => a + h.u, 0) };
   }, [k, ekA, ekB]);
 
+  // Aylık rapor: seçili yılın ay ay iş / ödeme toplamları ve ay sonu bakiye (tüm kayıtlar ya da tek kişi)
+  const yillar = useMemo(() => [...new Set(['2026', ...liste.flatMap((x) => x.hr.map((h) => h.d.slice(0, 4)))])].sort(), [liste]);
+  const rapor = useMemo(() => {
+    const hr = liste.filter((x) => !rKisi || x.id === rKisi).flatMap((x) => x.hr);
+    const imza = (h) => (h.t === 'is' ? h.u : -h.u);
+    const devir = hr.filter((h) => h.d < `${rYil}-01-01`).reduce((a, h) => a + imza(h), 0);
+    let run = devir;
+    const aylar = AYLAR.map((ad, i) => {
+      const on = `${rYil}-${String(i + 1).padStart(2, '0')}`;
+      const ay = hr.filter((h) => h.d.startsWith(on));
+      const is = ay.filter((h) => h.t === 'is').reduce((a, h) => a + h.u, 0);
+      const od = ay.filter((h) => h.t === 'od').reduce((a, h) => a + h.u, 0);
+      run += is - od;
+      return { ad, is, od, fark: is - od, bakiye: run, adet: ay.length };
+    });
+    return { devir, aylar, is: aylar.reduce((a, m) => a + m.is, 0), od: aylar.reduce((a, m) => a + m.od, 0), son: run };
+  }, [liste, rYil, rKisi]);
+
   const ac = (m, ek = {}) => { setHata(''); setF({ tarih: bugun(), ...ek }); setModal(m); };
   const ekstreAc = () => { setEkA([...k.hr].map((h) => h.d).sort()[0] || bugun()); setEkB(bugun()); setHata(''); setModal('ekstre'); };
 
@@ -99,7 +123,7 @@ export default function DisOdemeler() {
   const Kpi = ({ l, v, s, renk }) => (
     <div className={`${CARD} p-2.5 sm:p-4 min-w-0`}>
       <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">{l}</div>
-      <div className={`text-[15px] sm:text-xl lg:text-2xl font-semibold tabular-nums mt-1 whitespace-nowrap ${renk || 'text-slate-900 dark:text-slate-50'}`}>₺{tl(v)}</div>
+      <div className={`text-[15px] sm:text-xl lg:text-2xl font-semibold tabular-nums mt-1 whitespace-nowrap ${renk || 'text-slate-900 dark:text-slate-50'}`}>{TL(v)}</div>
       <div className="text-[10px] sm:text-[11px] text-slate-400 mt-1">{s}</div>
     </div>
   );
@@ -107,9 +131,12 @@ export default function DisOdemeler() {
   return (
     <div className="flex flex-col gap-4">
       <style>{`@media print{body *{visibility:hidden}#ekstre-kutu,#ekstre-kutu *{visibility:visible}#ekstre-kutu{position:absolute;left:0;top:0;width:100%;border:0}}`}</style>
-      <div>
-        <h3 className="font-serif text-lg text-slate-900 dark:text-slate-50">Dış Ödemeler</h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400">Ajansın dışarıya ödeme yapacağı kişi ve firmalar, yapılan işler, ödemeler ve kalan bakiye</p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="font-serif text-lg text-slate-900 dark:text-slate-50">Dış Ödemeler</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Ajansın dışarıya ödeme yapacağı kişi ve firmalar, yapılan işler, ödemeler ve kalan bakiye</p>
+        </div>
+        <button className={BTN} onClick={() => { setHata(''); setModal('rapor'); }}>Aylık Rapor</button>
       </div>
       {hata && !modal && <div className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{hata}</div>}
       {not && <div className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">{not}</div>}
@@ -124,7 +151,7 @@ export default function DisOdemeler() {
         <div className={`${CARD} p-2`}>
           <div className="flex items-center justify-between px-2 py-2">
             <b className="text-sm text-slate-900 dark:text-slate-50">Kayıtlar</b>
-            <button className={BTN_DARK} onClick={() => ac('kayit')}><Plus size={13} className="inline -mt-0.5" /> Yeni Kayıt</button>
+            {admin && <button className={BTN_DARK} onClick={() => ac('kayit')}><Plus size={13} className="inline -mt-0.5" /> Yeni Kayıt</button>}
           </div>
           {liste.length === 0 && <div className="p-6 text-center text-sm text-slate-400">Henüz kayıt yok</div>}
           {liste.map((x) => {
@@ -136,8 +163,8 @@ export default function DisOdemeler() {
                   <div className="text-[11px] text-slate-400">{x.kat || '—'}</div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className={`text-[13px] font-semibold tabular-nums ${b > 0.005 ? 'text-rose-600' : b < -0.005 ? 'text-amber-700' : 'text-emerald-600'}`}>₺{tl(b)}</div>
-                  <span className={`text-[10px] font-semibold rounded-full px-2 py-0.5 ${b > 0.005 ? 'bg-rose-50 text-rose-600' : b < -0.005 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-600'}`}>{b > 0.005 ? 'Ödenecek' : b < -0.005 ? 'Avans' : 'Kapalı'}</span>
+                  <div className={`text-[13px] font-semibold tabular-nums ${b > 0.005 ? 'text-rose-600' : b < -0.005 ? 'text-amber-700' : 'text-emerald-600'}`}>{TL(b)}</div>
+                  <span className={`text-[10px] font-semibold rounded-full px-2 py-0.5 ${b > 0.005 ? 'bg-rose-50 text-rose-600' : b < -0.005 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-600'}`}>{b > 0.005 ? 'Ödenecek' : b < -0.005 ? 'Açık' : 'Kapalı'}</span>
                 </div>
               </div>
             );
@@ -156,14 +183,14 @@ export default function DisOdemeler() {
                   <button className={BTN_DARK} onClick={() => ac('is')}>+ İş / Ücret Ekle</button>
                   <button className={BTN_GREEN} onClick={() => ac('ode', { tutar: bakiyeOf(k) > 0.005 ? tl(bakiyeOf(k)) : '' })}>Ödeme Yap</button>
                   <button className={BTN} onClick={ekstreAc}>Ekstre</button>
-                  {k.hr.length === 0 && <button className={`${BTN} text-rose-600`} onClick={kayitSil} title="Kaydı sil"><Trash2 size={14} /></button>}
+                  {admin && k.hr.length === 0 && <button className={`${BTN} text-rose-600`} onClick={kayitSil} title="Kaydı sil"><Trash2 size={14} /></button>}
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
-                {[['Toplam İş', toplamIs(k), ''], ['Ödenen', toplamOdeme(k), 'text-emerald-600'], [bakiyeOf(k) < -0.005 ? 'Bakiye (avans)' : 'Kalan Bakiye', bakiyeOf(k), bakiyeOf(k) > 0.005 ? 'text-rose-600' : bakiyeOf(k) < -0.005 ? 'text-amber-700' : 'text-emerald-600']].map(([l, v, c]) => (
+                {[['Toplam İş', toplamIs(k), ''], ['Ödenen', toplamOdeme(k), 'text-emerald-600'], [bakiyeOf(k) < -0.005 ? 'Bakiye (açık)' : 'Kalan Bakiye', bakiyeOf(k), bakiyeOf(k) > 0.005 ? 'text-rose-600' : bakiyeOf(k) < -0.005 ? 'text-amber-700' : 'text-emerald-600']].map(([l, v, c]) => (
                   <div key={l} className="border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 min-w-0">
                     <div className="text-[11px] text-slate-500">{l}</div>
-                    <div className={`text-sm sm:text-[17px] font-semibold tabular-nums whitespace-nowrap mt-0.5 ${c}`}>₺{tl(v)}</div>
+                    <div className={`text-sm sm:text-[17px] font-semibold tabular-nums whitespace-nowrap mt-0.5 ${c}`}>{TL(v)}</div>
                   </div>
                 ))}
               </div>
@@ -209,7 +236,7 @@ export default function DisOdemeler() {
         <Modal baslik="İş / Ücret Ekle" alt={k.ad.toLocaleUpperCase('tr-TR')} onClose={() => setModal(null)}>
           <Alan etiket="İş açıklaması"><textarea className={INPUT} rows={2} autoFocus value={f.aciklama || ''} onChange={(e) => setF({ ...f, aciklama: e.target.value })} placeholder="Örn. Kozoliv tanıtım filmi çekimi" /></Alan>
           <div className="grid grid-cols-2 gap-3">
-            <Alan etiket="Ücret (₺)"><input className={INPUT} inputMode="decimal" value={f.tutar || ''} onChange={(e) => setF({ ...f, tutar: e.target.value })} placeholder="0,00" /></Alan>
+            <Alan etiket="Ücret (₺)"><input className={INPUT} inputMode="decimal" value={f.tutar || ''} onChange={(e) => setF({ ...f, tutar: e.target.value })} placeholder="0" /></Alan>
             <Alan etiket="Tarih"><input className={INPUT} type="date" value={f.tarih || ''} onChange={(e) => setF({ ...f, tarih: e.target.value })} /></Alan>
           </div>
           <Alan etiket="İlgili marka (isteğe bağlı)"><input className={INPUT} value={f.marka || ''} onChange={(e) => setF({ ...f, marka: e.target.value })} placeholder="Örn. KOZOLİV" /></Alan>
@@ -218,15 +245,49 @@ export default function DisOdemeler() {
         </Modal>
       )}
       {modal === 'ode' && k && (
-        <Modal baslik="Ödeme Yap" alt={`${k.ad.toLocaleUpperCase('tr-TR')} · Kalan bakiye ₺${tl(bakiyeOf(k))}`} onClose={() => setModal(null)}>
+        <Modal baslik="Ödeme Yap" alt={`${k.ad.toLocaleUpperCase('tr-TR')} · Kalan bakiye ${TL(bakiyeOf(k))}`} onClose={() => setModal(null)}>
           <div className="grid grid-cols-2 gap-3">
             <Alan etiket="Ödenen tutar (₺)"><input className={INPUT} inputMode="decimal" autoFocus value={f.tutar || ''} onChange={(e) => setF({ ...f, tutar: e.target.value })} /></Alan>
             <Alan etiket="Ödeme tarihi"><input className={INPUT} type="date" value={f.tarih || ''} onChange={(e) => setF({ ...f, tarih: e.target.value })} /></Alan>
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">Tutar varsayılan olarak kalan bakiyedir; kısmi ödeme için değiştirebilir, bakiyeden fazla ödeme (avans) de girebilirsiniz. Fazla tutar bakiyeyi eksiye çevirir.</div>
+          <div className="text-[11px] text-slate-400 mt-1">Tutar varsayılan olarak kalan bakiyedir; kısmi ödeme için değiştirebilir, bakiyeden fazla ödeme de girebilirsiniz. Fazla tutar bakiyeyi eksiye çevirir ve “Açık” olarak gösterilir.</div>
           <Alan etiket="Açıklama (isteğe bağlı)"><input className={INPUT} value={f.aciklama || ''} onChange={(e) => setF({ ...f, aciklama: e.target.value })} placeholder="Örn. Havale, 1. taksit" /></Alan>
           {hata && <div className="text-xs text-rose-600 mt-3">{hata}</div>}
           <div className="flex justify-end gap-2 mt-4"><button className={BTN} onClick={() => setModal(null)}>Vazgeç</button><button className={BTN_GREEN} disabled={busy} onClick={odemeYap}>Ödemeyi Kaydet</button></div>
+        </Modal>
+      )}
+      {modal === 'rapor' && (
+        <Modal genis onClose={() => setModal(null)}>
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
+            <div className="flex gap-2">
+              <Alan etiket="Yıl"><select className={INPUT} value={rYil} onChange={(e) => setRYil(e.target.value)}>{yillar.map((y) => <option key={y}>{y}</option>)}</select></Alan>
+              <Alan etiket="Kayıt"><select className={INPUT} value={rKisi} onChange={(e) => setRKisi(e.target.value)}><option value="">Tüm kayıtlar</option>{liste.map((x) => <option key={x.id} value={x.id}>{x.ad.toLocaleUpperCase('tr-TR')}</option>)}</select></Alan>
+            </div>
+            <div className="flex gap-2"><button className={BTN} onClick={() => window.print()}><Printer size={13} className="inline -mt-0.5" /> Yazdır / PDF</button><button className={BTN} onClick={() => setModal(null)}><X size={13} className="inline -mt-0.5" /> Kapat</button></div>
+          </div>
+          <div id="ekstre-kutu" className="border border-slate-200 rounded-xl p-4 bg-white text-slate-900">
+            <div className="text-[11px] text-slate-500">KREATİF AJANS · DIŞ ÖDEMELER</div>
+            <div className="font-serif text-lg mb-3">{rYil} Aylık Rapor{rKisi ? ` · ${(liste.find((x) => x.id === rKisi)?.ad || '').toLocaleUpperCase('tr-TR')}` : ''}</div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-[13px] min-w-[520px]">
+                <thead><tr className="text-left text-[11px] text-slate-500 border-b border-slate-200"><th className="py-2 font-semibold">Ay</th><th className="text-right font-semibold">Yapılan İş</th><th className="text-right font-semibold">Yapılan Ödeme</th><th className="text-right font-semibold">Aylık Fark</th><th className="text-right font-semibold">Ay Sonu Bakiye</th></tr></thead>
+                <tbody>
+                  {Math.abs(rapor.devir) > 0.005 && <tr className="border-b border-slate-100"><td className="py-2 italic">Devir (1 Ocak)</td><td /><td /><td /><td className="text-right tabular-nums font-semibold">{tl(rapor.devir)}</td></tr>}
+                  {rapor.aylar.map((m) => (
+                    <tr key={m.ad} className={`border-b border-slate-100 ${m.adet ? '' : 'text-slate-300'}`}>
+                      <td className="py-2">{m.ad}</td>
+                      <td className="text-right tabular-nums">{m.is ? tl(m.is) : '—'}</td>
+                      <td className="text-right tabular-nums">{m.od ? tl(m.od) : '—'}</td>
+                      <td className="text-right tabular-nums">{m.adet ? tl(m.fark) : '—'}</td>
+                      <td className="text-right tabular-nums font-semibold">{tl(m.bakiye)}</td>
+                    </tr>
+                  ))}
+                  <tr className="font-bold border-t-2 border-slate-900"><td className="py-2">Toplam</td><td className="text-right tabular-nums">{tl(rapor.is)}</td><td className="text-right tabular-nums">{tl(rapor.od)}</td><td className="text-right tabular-nums">{tl(rapor.is - rapor.od)}</td><td className="text-right tabular-nums">{TL(rapor.son)}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div className="text-[11px] text-slate-400 mt-3">Ay sonu bakiye, o aya kadar yapılan işler − ödemelerdir (kümülatif). Pozitif tutar ödenecek, eksi tutar açık (fazla ödeme) demektir.</div>
+          </div>
         </Modal>
       )}
       {modal === 'duzenle' && k && (
@@ -270,11 +331,11 @@ export default function DisOdemeler() {
                       <td className="text-right tabular-nums">{h.t === 'is' ? tl(h.u) : ''}</td><td className="text-right tabular-nums">{h.t === 'od' ? tl(h.u) : ''}</td><td className="text-right tabular-nums">{tl(h.run)}</td>
                     </tr>
                   ))}
-                  <tr className="font-bold border-t-2 border-slate-900"><td /><td className="py-2">Dönem toplamı / Kalan bakiye</td><td className="text-right tabular-nums">{tl(ekstre.ti)}</td><td className="text-right tabular-nums">{tl(ekstre.to)}</td><td className="text-right tabular-nums">₺{tl(ekstre.run)}</td></tr>
+                  <tr className="font-bold border-t-2 border-slate-900"><td /><td className="py-2">Dönem toplamı / Kalan bakiye</td><td className="text-right tabular-nums">{tl(ekstre.ti)}</td><td className="text-right tabular-nums">{tl(ekstre.to)}</td><td className="text-right tabular-nums">{TL(ekstre.run)}</td></tr>
                 </tbody>
               </table>
             </div>
-            <div className="text-[11px] text-slate-400 mt-3">Bakiye = toplam iş tutarı − yapılan ödemeler. Pozitif bakiye ödenmesi gereken tutarı, eksi bakiye fazla ödemeyi (avans) gösterir.</div>
+            <div className="text-[11px] text-slate-400 mt-3">Bakiye = toplam iş tutarı − yapılan ödemeler. Pozitif bakiye ödenmesi gereken tutarı, eksi bakiye (Açık) fazla ödemeyi gösterir.</div>
           </div>
         </Modal>
       )}
