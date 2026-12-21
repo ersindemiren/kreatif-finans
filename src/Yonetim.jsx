@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2, UserPlus, ShieldCheck, Loader2 } from 'lucide-react';
 import { api } from './lib/auth.js';
-import DisOdemeler from './DisOdemeler.jsx';
 import { autoBrand, DEPARTMANLAR } from './lib/sure.js';
 import { normalizeNameKey } from './lib/parseData.js';
 import { hesaplaAy, parseTR, ayAnahtar } from './lib/maliyet.js';
@@ -640,7 +639,6 @@ export default function Yonetim({ me, tumSayfalar, markalar, onViewAs, bolum = '
       {bolum === 'mail' && <MailSablonlari />}
       {bolum === 'maliyet' && <MaliyetHesaplama />}
       {bolum === 'tatil' && <ResmiTatiller />}
-      {bolum === 'disodeme' && <DisOdemeler />}
     </div>
   );
 }

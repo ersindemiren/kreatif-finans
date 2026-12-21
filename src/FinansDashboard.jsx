@@ -10,6 +10,7 @@ import SatisTablosu from './SatisTablosu.jsx';
 import SureAnalizi from './SureAnalizi.jsx';
 import FeeTakip from './FeeTakip.jsx';
 const Yonetim = lazy(() => import('./Yonetim.jsx'));
+const DisOdemeler = lazy(() => import('./DisOdemeler.jsx'));
 import { useMaskNumbers } from './lib/maskNumbers.js';
 import { YASLANDIRMA_KOVALARI, normalizeNameKey } from './lib/parseData.js';
 import { temerrutFaizi, temerrutOrani } from './lib/temerrut.js';
@@ -133,6 +134,7 @@ const GIRIS_RENK = {
   satisTablosu: 'bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-300',
   sureAnalizi: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-950/50 dark:text-cyan-300',
   feeTakip: 'bg-teal-50 text-teal-600 dark:bg-teal-950/50 dark:text-teal-300',
+  disOdemeler: 'bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-300',
   yorumlar: 'bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-300',
   yonetim: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
   musteri: 'bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-300',
@@ -154,7 +156,6 @@ const YONETIM_BOLUMLER = [
   { id: 'departman', label: 'Personel Departman Eşleştirme', icon: Briefcase, renk: 'bg-lime-50 text-lime-600 dark:bg-lime-950/50 dark:text-lime-300' },
   { id: 'maliyet', label: 'Personel Maliyet Hesaplama', icon: Calculator, renk: 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300' },
   { id: 'bazfiyat', label: 'Baz Fiyat Güncelleme', icon: Banknote, renk: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300' },
-  { id: 'disodeme', label: 'Dış Ödemeler', icon: Wallet, renk: 'bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-300' },
   { id: 'tatil', label: 'Resmi Tatiller', icon: CalendarDays, renk: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-300' },
   { id: 'ayarlar', label: 'Ayarlar', icon: Settings, renk: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
   { id: 'mail', label: 'Rapor Mail Şablonları', icon: Mail, renk: 'bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-950/50 dark:text-fuchsia-300' },
@@ -398,6 +399,7 @@ export default function FinansDashboard({ data, user, izleniyor, onViewAs, basla
     { id: 'satisTablosu', label: 'Satış Tablosu', icon: Table },
     { id: 'sureAnalizi', label: 'Süre Analiz', icon: Clock },
     { id: 'feeTakip', label: 'Fee Takip', icon: LineChart },
+    { id: 'disOdemeler', label: 'Dış Ödemeler', icon: Wallet },
     { id: 'yorumlar', label: 'Yorumlar', icon: MessageSquare },
   ];
   // Yönetim'deki yetki düğmeleri: Süre Analiz üç ayrı düğmedir
@@ -1342,6 +1344,9 @@ export default function FinansDashboard({ data, user, izleniyor, onViewAs, basla
             <Suspense fallback={<div className="p-6 text-sm text-slate-500">Yükleniyor...</div>}>
               <Yonetim onViewAs={onViewAs} me={user} tumSayfalar={yetkiSayfalari} markalar={markaListesi} bolum={yonBolum} />
             </Suspense>
+          )}
+          {page === 'disOdemeler' && menuIzinli.includes('disOdemeler') && (
+            <Suspense fallback={<div className="p-6 text-sm text-slate-500">Yükleniyor...</div>}><DisOdemeler /></Suspense>
           )}
           {page === 'feeTakip' && <FeeTakip feeTakip={data.feeTakip} feeTakipError={data.feeTakipError} pasifMarkalar={pasifMarkalar} satisRows={data.satis?.rows} kurUSD={data.kurUSD} />}
           {page === 'yorumlar' && (

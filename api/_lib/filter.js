@@ -13,6 +13,7 @@ export const PAGE_GROUPS = {
   sureAnalizDepartman: ['CIRO', 'GELIR', 'SATIS', 'SURE', 'PERSONEL'],
   sureAnalizKarsilastirma: ['CIRO', 'GELIR', 'SATIS', 'SURE', 'PERSONEL'],
   feeTakip: ['CIRO', 'SATIS', 'FEETAKIP'],
+  disOdemeler: [], // kendi API'sinden (/api/dis-odemeler) okur; /api/data içinde veri yok
   yorumlar: ['YORUM'],
 };
 

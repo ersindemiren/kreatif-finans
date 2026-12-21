@@ -24,7 +24,7 @@ export function sanitizeUser(u) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Geçersiz e-posta');
   const role = u.role === 'admin' ? 'admin' : 'member';
   const pages = role === 'admin' ? PAGES : PAGES.filter((p) => (u.pages || []).includes(p));
-  return { email, name: String(u.name || '').trim().slice(0, 80), title: String(u.title || '').trim().slice(0, 80), role, pages, v: 3 };
+  return { email, name: String(u.name || '').trim().slice(0, 80), title: String(u.title || '').trim().slice(0, 80), role, pages, v: 4 };
 }
 
 export async function listUsers() {
@@ -34,16 +34,18 @@ export async function listUsers() {
     users = DEFAULT_USERS.map(sanitizeUser);
     await store.write(users);
   }
-  // Tek seferlik geçiş (v2): Süre Analiz personel/departman yetkileri ayrıldı. Eski tüm sayfalara yetkisi olan üyeler yenilerini de alır;
-  // kısıtlı üyelerde "Süre Analiz" yalnızca müşteri görünümü olarak kalır.
-  // v3: Süre Analiz Karşılaştırma yetkisi eklendi; tüm sayfalara yetkisi olan üyeler onu da alır, kısıtlı üyeler almaz.
-  if (users.some((u) => u.v !== 3)) {
-    const YENILER = ['sureAnalizPersonel', 'sureAnalizDepartman', 'sureAnalizKarsilastirma'];
+  // Tek seferlik geçişler: v2 Süre Analiz personel/departman, v3 Karşılaştırma, v4 Dış Ödemeler yetkisi eklendi.
+  // Eski sürümde tüm sayfalara yetkisi olan üyeler o güne kadarki yeni Süre Analiz yetkilerini alır; kısıtlı üyelerde "Süre Analiz" yalnızca müşteri görünümü kalır.
+  // Dış Ödemeler yetkisini yalnızca adminler otomatik alır (üyelere Yönetim'den elle verilir).
+  if (users.some((u) => u.v !== 4)) {
+    const SURE_YENI = ['sureAnalizPersonel', 'sureAnalizDepartman', 'sureAnalizKarsilastirma'];
     users = users.map((u) => {
-      if (u.v === 3) return u;
-      const eski = PAGES.filter((p) => (u.v === 2 ? p !== 'sureAnalizKarsilastirma' : !YENILER.includes(p)));
-      const tam = u.role === 'admin' || eski.every((p) => (u.pages || []).includes(p));
-      return sanitizeUser({ ...u, pages: tam ? PAGES : u.pages });
+      if (u.v === 4) return u;
+      if (u.role === 'admin') return sanitizeUser(u);
+      if (u.v === 3) return sanitizeUser(u);
+      const eski = PAGES.filter((p) => p !== 'disOdemeler' && (u.v === 2 ? p !== 'sureAnalizKarsilastirma' : !SURE_YENI.includes(p)));
+      const tam = eski.every((p) => (u.pages || []).includes(p));
+      return sanitizeUser({ ...u, pages: tam ? PAGES.filter((p) => p !== 'disOdemeler') : u.pages });
     });
     await store.write(users);
   }
