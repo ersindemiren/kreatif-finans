@@ -134,8 +134,8 @@ export default function DisOdemeler() {
                   <div className="text-[11px] text-slate-400">{x.kat || '—'}</div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className={`text-[13px] font-semibold tabular-nums ${b > 0.005 ? 'text-rose-600' : 'text-emerald-600'}`}>₺{tl(b)}</div>
-                  <span className={`text-[10px] font-semibold rounded-full px-2 py-0.5 ${b > 0.005 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'}`}>{b > 0.005 ? 'Ödenecek' : 'Kapalı'}</span>
+                  <div className={`text-[13px] font-semibold tabular-nums ${b > 0.005 ? 'text-rose-600' : b < -0.005 ? 'text-amber-700' : 'text-emerald-600'}`}>₺{tl(b)}</div>
+                  <span className={`text-[10px] font-semibold rounded-full px-2 py-0.5 ${b > 0.005 ? 'bg-rose-50 text-rose-600' : b < -0.005 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-600'}`}>{b > 0.005 ? 'Ödenecek' : b < -0.005 ? 'Avans' : 'Kapalı'}</span>
                 </div>
               </div>
             );
@@ -152,13 +152,13 @@ export default function DisOdemeler() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button className={BTN_DARK} onClick={() => ac('is')}>+ İş / Ücret Ekle</button>
-                  <button className={BTN_GREEN} disabled={bakiyeOf(k) <= 0.005} onClick={() => ac('ode', { tutar: tl(bakiyeOf(k)) })}>Ödeme Yap</button>
+                  <button className={BTN_GREEN} onClick={() => ac('ode', { tutar: bakiyeOf(k) > 0.005 ? tl(bakiyeOf(k)) : '' })}>Ödeme Yap</button>
                   <button className={BTN} onClick={ekstreAc}>Ekstre</button>
                   {k.hr.length === 0 && <button className={`${BTN} text-rose-600`} onClick={kayitSil} title="Kaydı sil"><Trash2 size={14} /></button>}
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
-                {[['Toplam İş', toplamIs(k), ''], ['Ödenen', toplamOdeme(k), 'text-emerald-600'], ['Kalan Bakiye', bakiyeOf(k), bakiyeOf(k) > 0.005 ? 'text-rose-600' : 'text-emerald-600']].map(([l, v, c]) => (
+                {[['Toplam İş', toplamIs(k), ''], ['Ödenen', toplamOdeme(k), 'text-emerald-600'], [bakiyeOf(k) < -0.005 ? 'Bakiye (avans)' : 'Kalan Bakiye', bakiyeOf(k), bakiyeOf(k) > 0.005 ? 'text-rose-600' : bakiyeOf(k) < -0.005 ? 'text-amber-700' : 'text-emerald-600']].map(([l, v, c]) => (
                   <div key={l} className="border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 min-w-0">
                     <div className="text-[11px] text-slate-500">{l}</div>
                     <div className={`text-sm sm:text-[17px] font-semibold tabular-nums whitespace-nowrap mt-0.5 ${c}`}>₺{tl(v)}</div>
@@ -221,7 +221,7 @@ export default function DisOdemeler() {
             <Alan etiket="Ödenen tutar (₺)"><input className={INPUT} inputMode="decimal" autoFocus value={f.tutar || ''} onChange={(e) => setF({ ...f, tutar: e.target.value })} /></Alan>
             <Alan etiket="Ödeme tarihi"><input className={INPUT} type="date" value={f.tarih || ''} onChange={(e) => setF({ ...f, tarih: e.target.value })} /></Alan>
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">Tutar varsayılan olarak kalan bakiyedir; kısmi ödeme için değiştirebilirsiniz.</div>
+          <div className="text-[11px] text-slate-400 mt-1">Tutar varsayılan olarak kalan bakiyedir; kısmi ödeme için değiştirebilir, bakiyeden fazla ödeme (avans) de girebilirsiniz. Fazla tutar bakiyeyi eksiye çevirir.</div>
           <Alan etiket="Açıklama (isteğe bağlı)"><input className={INPUT} value={f.aciklama || ''} onChange={(e) => setF({ ...f, aciklama: e.target.value })} placeholder="Örn. Havale, 1. taksit" /></Alan>
           {hata && <div className="text-xs text-rose-600 mt-3">{hata}</div>}
           <div className="flex justify-end gap-2 mt-4"><button className={BTN} onClick={() => setModal(null)}>Vazgeç</button><button className={BTN_GREEN} disabled={busy} onClick={odemeYap}>Ödemeyi Kaydet</button></div>
@@ -260,7 +260,7 @@ export default function DisOdemeler() {
                 </tbody>
               </table>
             </div>
-            <div className="text-[11px] text-slate-400 mt-3">Bakiye = toplam iş tutarı − yapılan ödemeler. Pozitif bakiye, ödenmesi gereken tutarı gösterir.</div>
+            <div className="text-[11px] text-slate-400 mt-3">Bakiye = toplam iş tutarı − yapılan ödemeler. Pozitif bakiye ödenmesi gereken tutarı, eksi bakiye fazla ödemeyi (avans) gösterir.</div>
           </div>
         </Modal>
       )}

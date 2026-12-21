@@ -61,7 +61,6 @@ export async function islemDisOdeme(g) {
       const k = bul(g.kayit);
       const u = tutarAl();
       if (!tarihOk(g.tarih)) throw new Error('Geçerli bir tarih girin');
-      if (u > bakiye(k) + 0.005) throw new Error('Ödeme tutarı kalan bakiyeyi aşamaz');
       k.hr.push({ id: yeniId(), t: 'od', d: g.tarih, a: metin(g.aciklama, 300) || 'Ödeme', m: '', u });
       break;
     }
@@ -69,7 +68,6 @@ export async function islemDisOdeme(g) {
       const k = bul(g.kayit);
       const yeni = k.hr.filter((h) => h.id !== g.id);
       if (yeni.length === k.hr.length) throw new Error('Hareket bulunamadı');
-      if (bakiye({ hr: yeni }) < -0.005) throw new Error('Bu iş silinirse ödemeler iş tutarını aşar; önce ilgili ödemeyi silin');
       k.hr = yeni;
       break;
     }
