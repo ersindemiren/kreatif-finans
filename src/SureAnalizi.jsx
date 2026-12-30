@@ -220,6 +220,8 @@ export default function SureAnalizi({ months, ayDurumu, revenueRaw, satisRows, s
     return m;
   }, [personelTablo, brandMap, sel, maliyetHesap, departmanlar]); // eslint-disable-line react-hooks/exhaustive-deps
   // Sıralama: boş (–) değerler yönden bağımsız hep sonda. Başlık oku anında, liste ertelenmiş değerle güncellenir.
+  // Listelerde dönemde hiç süresi olmayan kişi satırı gösterilmez; Ortalama/Toplam ve kartlar hesabı değişmez (kapasiteye sayılmaya devam eder)
+  const suresiVar = (u) => u.hours > 0;
   const personelMap = useMemo(() => new Map(personelTablo.map((u) => [u.name, u])), [personelTablo]);
   const siraDef = useDeferredValue(siralama);
   const siralaDeger = Object.fromEntries(['ort', 'gm', 'maks', 'kapOran', 'sure', 'sureOran', 'ekipS', 'ekipPay', 'depPay', 'skor'].map((k) => [k, (u) => personelOlcu.get(u.name)?.[k] ?? null]));
@@ -360,7 +362,7 @@ export default function SureAnalizi({ months, ayDurumu, revenueRaw, satisRows, s
 
       {gor === 'karsilastirma' ? (
         <Karsilastirma key={kars?.k || 0} baslangic={kars ? [kars.a, kars.b] : null}
-          kisiler={[...personel.map((u) => u.name)].sort((x, y) => x.localeCompare(y, 'tr'))} rows={sureData?.personel || []} departman={sureData?.departman} pasifSet={pasifSet}
+          kisiler={[...personel.filter(suresiVar).map((u) => u.name)].sort((x, y) => x.localeCompare(y, 'tr'))} rows={sureData?.personel || []} departman={sureData?.departman} pasifSet={pasifSet}
           per={periodIdx} donem={donem} maksSaat={maksSaat} brandOf={brandOf} months={months} maliyetAcik={!!sureData?.maliyet}
           maliyetAy={(u) => Object.fromEntries(Object.entries(maliyetHesap).map(([ym, h]) => [ym, h.rows[u]?.saat || 0]))}
           maliyetTop={(u) => Object.fromEntries(Object.entries(maliyetHesap).map(([ym, h]) => [ym, h.rows[u]?.toplam || 0]))}
@@ -379,7 +381,7 @@ export default function SureAnalizi({ months, ayDurumu, revenueRaw, satisRows, s
                   <div className="overflow-x-auto"><div className="min-w-[1340px]">
                     {olcuBaslik('Personel')}
                     <div className="flex flex-col">
-                      {sirali.map((u, k) => personelSatiri(u, k + 1))}
+                      {sirali.filter(suresiVar).map((u, k) => personelSatiri(u, k + 1))}
                       {ortalamaSatiri(sirali)}
                       {toplamSatiri(sirali, true)}
                     </div>
@@ -401,7 +403,7 @@ export default function SureAnalizi({ months, ayDurumu, revenueRaw, satisRows, s
             <div className="overflow-x-auto"><div className="min-w-[1340px]">
             {olcuBaslik('Personel')}
             <div className="flex flex-col">
-              {siraliPersonel.map((u, k) => personelSatiri(u, k + 1))}
+              {siraliPersonel.filter(suresiVar).map((u, k) => personelSatiri(u, k + 1))}
               {personelTablo.length > 0 && ortalamaSatiri(siraliPersonel, 'Ortalama')}
               {personelTablo.length > 0 && toplamSatiri(siraliPersonel)}
               {personelTablo.length === 0 && <div className="py-3 text-xs text-slate-400">Bu dönem için personel verisi yok{sureData?.personel ? '' : ' (kişi bazlı veri yalnızca Everhour kaynağından gelir)'}.</div>}
