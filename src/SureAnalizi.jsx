@@ -220,8 +220,9 @@ export default function SureAnalizi({ months, ayDurumu, revenueRaw, satisRows, s
     return m;
   }, [personelTablo, brandMap, sel, maliyetHesap, departmanlar]); // eslint-disable-line react-hooks/exhaustive-deps
   // Sıralama: boş (–) değerler yönden bağımsız hep sonda. Başlık oku anında, liste ertelenmiş değerle güncellenir.
-  // Listelerde dönemde hiç süresi olmayan kişi satırı gösterilmez; Ortalama/Toplam ve kartlar hesabı değişmez (kapasiteye sayılmaya devam eder)
-  const suresiVar = (u) => u.hours > 0;
+  // Listelerde yalnızca Pasif (ayrılmış) olup dönemde süresi olmayan kişi satırı gösterilmez; Aktif çalışan süre girmese de listede kalır (eksik kayıt görünür).
+  // Ortalama/Toplam ve kartlar hesabı değişmez.
+  const suresiVar = (u) => u.hours > 0 || !pasifSet.has(u.name);
   const personelMap = useMemo(() => new Map(personelTablo.map((u) => [u.name, u])), [personelTablo]);
   const siraDef = useDeferredValue(siralama);
   const siralaDeger = Object.fromEntries(['ort', 'gm', 'maks', 'kapOran', 'sure', 'sureOran', 'ekipS', 'ekipPay', 'depPay', 'skor'].map((k) => [k, (u) => personelOlcu.get(u.name)?.[k] ?? null]));
