@@ -4,6 +4,7 @@ import { ArrowLeft, AlertTriangle, X, Loader2 } from 'lucide-react';
 import { api } from './lib/auth.js';
 import { verimlilikSkoru, skorKirmizi } from './lib/karsilastirma.js';
 import SkorKutusu from './SkorKutusu.jsx';
+import BilgiIpucu, { SURE_BILGI } from './BilgiIpucu.jsx';
 import { GIZLI } from './lib/gorunum.js';
 import { FEE_BAZI, buildMarkaPersonel, buildKisiDetay, kanonikMusteri } from './lib/sure.js';
 import { kisiAylari } from './lib/kisiAylar.js';
@@ -522,7 +523,8 @@ export function KisiDetay({ name, months, ayDurumu, personelRows, brandOf, depar
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-4">
         {kartlar.map(([label, v, sub, cls]) => (
-          <div key={label} className={`${CARD} p-4`}>
+          <div key={label} className={`${CARD} p-4 relative`}>
+            <BilgiIpucu metin={SURE_BILGI[label]} />
             <span className="text-xs text-slate-500 dark:text-slate-400">{label}</span>
             <div className={`text-base sm:text-lg lg:text-xl font-semibold tabular-nums mt-1 whitespace-nowrap ${cls || 'text-slate-900 dark:text-slate-50'}`}>{v}</div>
             <span className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 block leading-snug">{sub}</span>

@@ -4,6 +4,7 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { buildSure, buildPersonel, buildDepartman, kisiAyDizisi, DEPARTMAN_YOK, FEE_BAZI } from './lib/sure.js';
 import Karsilastirma from './Karsilastirma.jsx';
+import BilgiIpucu, { SURE_BILGI } from './BilgiIpucu.jsx';
 import { verimlilikSkoru, skorKirmizi } from './lib/karsilastirma.js';
 import SkorKutusu from './SkorKutusu.jsx';
 import { GIZLI_SUTUN } from './lib/gorunum.js';
@@ -123,7 +124,8 @@ export default function SureAnalizi({ months, ayDurumu, revenueRaw, satisRows, s
   const UstKartlar = (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-4">
       {kartlar.map(([label, v, sub, cls]) => (
-        <div key={label} className={`${CARD} p-4`}>
+        <div key={label} className={`${CARD} p-4 relative`}>
+          <BilgiIpucu metin={SURE_BILGI[label]} />
           <span className="text-xs text-slate-500 dark:text-slate-400">{label}</span>
           <div className={`text-base sm:text-lg lg:text-xl font-semibold tabular-nums mt-1 whitespace-nowrap ${cls || 'text-slate-900 dark:text-slate-50'}`}>{v}</div>
           <span className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 block leading-snug">{sub}</span>
