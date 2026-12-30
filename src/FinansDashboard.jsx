@@ -1334,7 +1334,7 @@ export default function FinansDashboard({ data, user, izleniyor, onViewAs, basla
           {page === 'sureAnalizi' && !sureEtkin && (
             <KartIzgara ogeler={sureGorunumler.map((g) => ({ id: g, label: SURE_GORUNUMLER[g].label, icon: SURE_GORUNUMLER[g].icon, renk: GIRIS_RENK[g] }))} onSec={(g) => gitAlt('sureAnalizi', g)} />
           )}
-          {page === 'sureAnalizi' && sureEtkin && <SureAnalizi gorunum={sureEtkin} onGorunum={(g) => { setSureGor(g); setAcikGrup({ sureAnalizi: true }); }} months={months} ayDurumu={ayDurumu} revenueRaw={revenueRaw} satisRows={data.satis?.rows} satisError={data.satisError} pasifMarkalar={pasifMarkalar} sureData={data.sureler} sureError={data.sureError} gorunumler={sureGorunumler} />}
+          {page === 'sureAnalizi' && sureEtkin && <SureAnalizi fiyatGizle={!!user?.fiyatGizle} gorunum={sureEtkin} onGorunum={(g) => { setSureGor(g); setAcikGrup({ sureAnalizi: true }); }} months={months} ayDurumu={ayDurumu} revenueRaw={revenueRaw} satisRows={data.satis?.rows} satisError={data.satisError} pasifMarkalar={pasifMarkalar} sureData={data.sureler} sureError={data.sureError} gorunumler={sureGorunumler} />}
 
           {/* ---------------- YORUMLAR ---------------- */}
           {page === 'yonetim' && user?.role === 'admin' && !izleniyor && !yonBolum && (

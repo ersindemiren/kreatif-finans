@@ -24,7 +24,8 @@ export function sanitizeUser(u) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Geçersiz e-posta');
   const role = u.role === 'admin' ? 'admin' : 'member';
   const pages = role === 'admin' ? PAGES : PAGES.filter((p) => (u.pages || []).includes(p));
-  return { email, name: String(u.name || '').trim().slice(0, 80), title: String(u.title || '').trim().slice(0, 80), role, pages, v: 4 };
+  // fiyatGizle: yalnızca üyeler için; Süre Analiz'de Fark / fiyat bilgisi görünmez
+  return { email, name: String(u.name || '').trim().slice(0, 80), title: String(u.title || '').trim().slice(0, 80), role, pages, fiyatGizle: role === 'member' && u.fiyatGizle === true, v: 4 };
 }
 
 export async function listUsers() {

@@ -23,7 +23,7 @@ const pct1 = (x) => '%' + (x * 100).toFixed(1).replace('.', ',');
 const farkText = (v) => (Math.round(v) > 0 ? 'text-rose-600 dark:text-rose-400' : Math.round(v) < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400');
 const farkCell = (v) => (Math.round(v) > 0 ? 'bg-rose-200 text-rose-900 dark:bg-rose-900/40 dark:text-rose-200' : Math.round(v) < 0 ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200' : '');
 
-export default function SureAnalizi({ months, ayDurumu, revenueRaw, satisRows, satisError, pasifMarkalar, sureData, sureError, gorunumler, gorunum: gorunumProp, onGorunum }) {
+export default function SureAnalizi({ months, ayDurumu, revenueRaw, satisRows, satisError, pasifMarkalar, sureData, sureError, gorunumler, gorunum: gorunumProp, onGorunum, fiyatGizle = false }) {
   const [selected, setSelected] = useState('Toplam');
   // Düğme tepkisi anında (selected), ağır tablolar hemen ardından (sel) çizilir: tıklama sırasında arayüz kilitlenmez
   const sel = useDeferredValue(selected);
@@ -148,7 +148,7 @@ export default function SureAnalizi({ months, ayDurumu, revenueRaw, satisRows, s
       <span className="w-5 sm:w-6 shrink-0" />
       <span className="flex-1 min-w-0">{label}</span>
       <span className={`${COL_SURE} text-right shrink-0`}>Süre</span>
-      <span className={`${COL_FARK} text-right shrink-0`}>Fark</span>
+      {!fiyatGizle && <span className={`${COL_FARK} text-right shrink-0`}>Fark</span>}
     </div>
   );
 
@@ -173,9 +173,11 @@ export default function SureAnalizi({ months, ayDurumu, revenueRaw, satisRows, s
           {fmtN(r.hours)} sa
           <span className="block text-[10px] sm:text-[11px] leading-4 text-slate-400 dark:text-slate-500">{pct1(toplam ? r.hours / toplam : 0)}</span>
         </span>
-        <span className={`tabular-nums font-medium ${COL_FARK} text-right shrink-0 whitespace-nowrap ${farkText(r.fark)}`}>
-          {'₺' + fmtN(Math.abs(r.fark))}
-        </span>
+        {!fiyatGizle && (
+          <span className={`tabular-nums font-medium ${COL_FARK} text-right shrink-0 whitespace-nowrap ${farkText(r.fark)}`}>
+            {'₺' + fmtN(Math.abs(r.fark))}
+          </span>
+        )}
       </div>
     );
   };
@@ -312,7 +314,7 @@ export default function SureAnalizi({ months, ayDurumu, revenueRaw, satisRows, s
     const b = brandOf(sayfa.n);
     if (b) {
       return (
-        <MarkaDetay key={'m' + b.name} brand={b} months={months} ayDurumu={ayDurumu} personelRows={sureData?.personel || []} pasifKisiler={pasifSet} personelAcik={personelAcik} pasif={pasifKeys.has(normalizeNameKey(b.name))}
+        <MarkaDetay key={'m' + b.name} brand={b} months={months} ayDurumu={ayDurumu} personelRows={sureData?.personel || []} pasifKisiler={pasifSet} personelAcik={personelAcik} pasif={pasifKeys.has(normalizeNameKey(b.name))} fiyatGizle={fiyatGizle}
           onBack={geri} backLabel={etiket || 'Geri Dön'} onKisi={(n) => setYigin((y) => [...y, { t: 'k', n }])} />
       );
     }
@@ -421,7 +423,7 @@ export default function SureAnalizi({ months, ayDurumu, revenueRaw, satisRows, s
       <div className={`${CARD} p-5`}>
         <h2 className="font-serif text-lg text-slate-900 dark:text-slate-50 mb-1">Marka Bazlı Süre Dağılımı</h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-          Fark = Gerçekleşen Süre × saatlik baz − aynı dönemin Fee + Proje faturası (Satış Tablosu, KDV hariç). Satış Tablosu'nda faturası olup süresi girilmemiş markalar 0 süreyle listelenir. Marka adına tıklayınca aylık ayrıntı açılır.
+          {!fiyatGizle && "Fark = Gerçekleşen Süre × saatlik baz − aynı dönemin Fee + Proje faturası (Satış Tablosu, KDV hariç). "}Satış Tablosu'nda faturası olup süresi girilmemiş markalar 0 süreyle listelenir. Marka adına tıklayınca aylık ayrıntı açılır.
         </p>
         <TableHead label="Marka" />
         <div className="flex flex-col">
@@ -451,18 +453,18 @@ export default function SureAnalizi({ months, ayDurumu, revenueRaw, satisRows, s
             <span className="w-5 sm:w-6 shrink-0" />
             <span className={`flex-1 min-w-0 ${c}`}>{label}</span>
             <span className={`tabular-nums ${COL_SURE} text-right shrink-0 whitespace-nowrap ${c}`}>{fmtN(g.hours)} sa</span>
-            <span className={`tabular-nums font-medium ${COL_FARK} text-right shrink-0 whitespace-nowrap ${farkText(g.fark)}`}>{'₺' + fmtN(Math.abs(g.fark))}</span>
+            {!fiyatGizle && <span className={`tabular-nums font-medium ${COL_FARK} text-right shrink-0 whitespace-nowrap ${farkText(g.fark)}`}>{'₺' + fmtN(Math.abs(g.fark))}</span>}
           </div>
         ))}
         <div className="flex items-start gap-2 sm:gap-3 pt-3 text-[11px] sm:text-sm leading-5 font-bold text-slate-900 dark:text-slate-50 border-t-2 border-slate-200 dark:border-slate-700 mt-1">
           <span className="w-5 sm:w-6 shrink-0" />
           <span className="flex-1 min-w-0">Genel Toplam</span>
           <span className={`tabular-nums ${COL_SURE} text-right shrink-0 whitespace-nowrap`}>{fmtN(genel.hours)} sa</span>
-          <span className={`tabular-nums ${COL_FARK} text-right shrink-0 whitespace-nowrap ${farkText(genel.fark)}`}>₺{fmtN(Math.abs(genel.fark))}</span>
+          {!fiyatGizle && <span className={`tabular-nums ${COL_FARK} text-right shrink-0 whitespace-nowrap ${farkText(genel.fark)}`}>₺{fmtN(Math.abs(genel.fark))}</span>}
         </div>
-        <p className="text-[11px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200 mt-8 pt-2 text-center leading-relaxed">
+        {!fiyatGizle && <p className="text-[11px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200 mt-8 pt-2 text-center leading-relaxed">
           <span className="text-rose-600 dark:text-rose-400">KIRMIZI</span>, Bütçe'den fazla zaman harcandığını, <span className="text-emerald-600 dark:text-emerald-400">YEŞİL</span>, Bütçe içinde kalındığını gösterir.
-        </p>
+        </p>}
       </div>
 
         </>

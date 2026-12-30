@@ -610,6 +610,16 @@ export default function Yonetim({ me, tumSayfalar, markalar, onViewAs, bolum = '
                       </button>
                     );
                   })}
+                  {!admin && (
+                    <button
+                      type="button"
+                      onClick={() => save({ ...u, fiyatGizle: !u.fiyatGizle })}
+                      title="Açıkken Süre Analiz'de Fark sütunu, marka detayındaki üst kartlar, Yorumlar ve Aylık Ayrıntı bu kişiye görünmez"
+                      className={`text-[11px] sm:text-xs px-2.5 py-1 rounded-lg border transition-colors ${u.fiyatGizle ? 'bg-amber-500 text-white border-amber-500' : 'bg-white dark:bg-slate-900 text-slate-500 border-dashed border-slate-300 dark:border-slate-600 hover:border-slate-400'}`}
+                    >
+                      FİYAT GİZLE
+                    </button>
+                  )}
                 </div>
               </div>
             );

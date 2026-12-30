@@ -211,7 +211,7 @@ const ayKey = (yil, i) => `${yil}-${String(i + 1).padStart(2, '0')}`;
 const useTop = () => useEffect(() => { window.scrollTo(0, 0); }, []);
 
 /* =============================== MARKA DETAYI =============================== */
-export function MarkaDetay({ brand, months, ayDurumu, personelRows, pasifKisiler, personelAcik = true, pasif, onBack, backLabel, onKisi }) {
+export function MarkaDetay({ brand, months, ayDurumu, personelRows, pasifKisiler, personelAcik = true, pasif, onBack, backLabel, onKisi, fiyatGizle = false }) {
   useTop();
   const [gorev, setGorev] = useState(null);
   const idx = months.map((_, i) => i);
@@ -304,6 +304,9 @@ export function MarkaDetay({ brand, months, ayDurumu, personelRows, pasifKisiler
         </div>
       </div>
 
+      {/* FİYAT GİZLE açıkken üst 4 kart, Yorumlar ve Aylık Ayrıntı görünmez */}
+      {!fiyatGizle && (
+        <>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
         {[
           ['Gerçekleşen Süre', `${fmtN(tP.hours)} Saat`, sureliP.length ? `aylık ort. ${fmtSaat(tP.hours / sureliP.length)} sa` : 'süre girilmemiş', ''],
@@ -353,6 +356,8 @@ export function MarkaDetay({ brand, months, ayDurumu, personelRows, pasifKisiler
           <span className="text-rose-600 dark:text-rose-400">KIRMIZI</span>, Bütçe'den fazla zaman harcandığını, <span className="text-emerald-600 dark:text-emerald-400">YEŞİL</span>, Bütçe içinde kalındığını gösterir.
         </p>
       </div>
+        </>
+      )}
 
       {personelAcik && <div className={`${CARD} p-5`}>
         <h3 className="font-serif text-lg text-slate-900 dark:text-slate-50 mb-1">Personel × Ay Matrisi</h3>
