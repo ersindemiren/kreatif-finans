@@ -289,7 +289,7 @@ export function MarkaDetay({ brand, months, ayDurumu, personelRows, pasifKisiler
           <h2 className="font-serif text-xl sm:text-2xl text-slate-900 dark:text-slate-50">{brand.name}</h2>
           {pasif && <Badge>Pasif</Badge>}
           {brand.tip === 'marka' && !brand.eslesti && <Badge tone="amber">eşleşmedi</Badge>}
-          {hic && <Badge tone="rose">faturasız</Badge>}
+          {hic && <Badge tone="rose">Kayıt Yok</Badge>}
         </div>
       </div>
 
