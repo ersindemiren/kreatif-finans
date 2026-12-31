@@ -472,7 +472,7 @@ export default function FinansDashboard({ data, user, izleniyor, onViewAs, basla
       <div className="hidden md:flex w-64 bg-slate-900 flex-shrink-0 flex-col py-6 px-4 gap-1">
         <div className="flex items-center gap-3 px-2 pb-6 mb-2 border-b border-slate-800">
           <div className="w-9 h-9 rounded-lg bg-yellow-400 flex items-center justify-center text-slate-900 font-bold shrink-0">K</div>
-          <span className="text-white font-semibold text-[15px]">Finans Özeti</span>
+          <span className="text-white font-semibold text-[15px]">KREATİF</span>
         </div>
         {menuSatirlari()}
         <div className="mt-auto pt-4 border-t border-slate-800 flex flex-col gap-2">
@@ -509,7 +509,7 @@ export default function FinansDashboard({ data, user, izleniyor, onViewAs, basla
           <div className="flex items-center justify-between px-2 pb-6 mb-2 border-b border-slate-800">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-yellow-400 flex items-center justify-center text-slate-900 font-bold shrink-0">K</div>
-              <span className="text-white font-semibold text-[15px]">Finans Özeti</span>
+              <span className="text-white font-semibold text-[15px]">KREATİF</span>
             </div>
             <button className="text-slate-400 dark:text-slate-500 hover:text-white shrink-0" onClick={() => setMobileMenuOpen(false)}>
               <X size={20} />
