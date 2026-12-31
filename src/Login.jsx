@@ -47,7 +47,7 @@ export default function Login({ onCredential }) {
       <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col gap-4 w-full max-w-sm">
         <div className="flex flex-col items-center gap-2 text-center">
           <div className="w-10 h-10 rounded-lg bg-yellow-400 flex items-center justify-center text-slate-900 font-bold shrink-0">K</div>
-          <span className="font-semibold text-slate-900 text-[15px]">Finans Özeti</span>
+          <span className="font-semibold text-slate-900 text-[15px]">KREATİF</span>
           <span className="text-xs text-slate-500">Devam etmek için Google hesabınızla giriş yapın</span>
         </div>
         {mockUsers ? (
