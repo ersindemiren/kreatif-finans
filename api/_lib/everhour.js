@@ -158,12 +158,13 @@ export function applyMap(result, map = {}) {
 }
 
 // Kısa süreli bellek önbelleği (sunucu örneği başına)
-let cache = null;
-export const clearEverhourCache = () => { cache = null; };
+const cache = new Map(); // yıl -> { at, data, upToMonth }
+export const clearEverhourCache = () => { cache.clear(); };
 export async function getEverhour(opts, ttlMs = 5 * 60 * 1000) {
-  if (cache && Date.now() - cache.at < ttlMs && cache.year === opts.year) return cache.data;
+  const hit = cache.get(opts.year);
+  if (hit && Date.now() - hit.at < ttlMs && hit.upToMonth === opts.upToMonth) return hit.data;
   const data = await fetchEverhour(opts);
-  cache = { at: Date.now(), year: opts.year, data };
+  cache.set(opts.year, { at: Date.now(), upToMonth: opts.upToMonth, data });
   return data;
 }
 

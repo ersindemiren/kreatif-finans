@@ -41,7 +41,20 @@ export function yilSec(env = process.env, istenen, bugun = new Date()) {
   return { yil, yillar };
 }
 
-export async function fetchSources(env = process.env, istenenYil) {
+// Yıl başına kısa süreli önbellek (sunucu örneği başına): yıl değiştirirken Apps Script'e tekrar tekrar gidilmez
+const KAYNAK_TTL = 60 * 1000;
+const kaynakCache = new Map();
+export function fetchSources(env = process.env, istenenYil) {
+  const { yil } = yilSec(env, istenenYil);
+  const hit = kaynakCache.get(yil);
+  if (hit && Date.now() - hit.at < KAYNAK_TTL) return hit.p;
+  const p = fetchSourcesHam(env, istenenYil);
+  kaynakCache.set(yil, { at: Date.now(), p });
+  p.catch(() => kaynakCache.delete(yil));
+  return p;
+}
+
+async function fetchSourcesHam(env, istenenYil) {
   const { ODEME_URL, ODEME_KEY } = env;
   const { yil, yillar } = yilSec(env, istenenYil);
   if (!yil || !ODEME_URL || !ODEME_KEY) throw new Error('Sunucu ortam değişkenleri eksik (FEE_URL, FEE_KEY, ODEME_URL, ODEME_KEY)');
