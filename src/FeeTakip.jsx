@@ -95,7 +95,7 @@ function FtChart({ b, nowT }) {
   );
 }
 
-function FtMatrix({ b, nowT, kurUSD }) {
+function FtMatrix({ b, nowT, kurUSD, kurYil = 2026 }) {
   const proj = b.proj;
   const tabs = [...b.years, ...(proj ? [proj.yil] : [])];
   const defYear = tabs.includes(Math.floor(nowT / 12)) ? Math.floor(nowT / 12) : tabs[tabs.length - 1];
@@ -104,11 +104,11 @@ function FtMatrix({ b, nowT, kurUSD }) {
   const kurs = Array.isArray(kurUSD) ? kurUSD : [];
   const sonKur = [...kurs].reverse().find((k) => k > 0) || 0;
   const usd = cur === 'USD' && sonKur > 0;
-  const kaynaksiz = usd && year < 2026; // 2026 öncesi için kur kaynağı yok
+  const kaynaksiz = usd && year < 2026; // 2026 öncesi için kur kaynağı yok (2026 ve sonrası: dosyadaki aylık kur)
   // 2026'da sheet'teki aylık kur, diğer dönemlerde (2025 ve öncesi, planlanan aylar, 2027) son bilinen kur
   const conv = (v, t) => {
     if (!usd) return v;
-    const k = Math.floor(t / 12) === 2026 && kurs[t % 12] > 0 ? kurs[t % 12] : sonKur;
+    const k = Math.floor(t / 12) === kurYil && kurs[t % 12] > 0 ? kurs[t % 12] : sonKur;
     return v / k;
   };
   const fmt = (v, t) => (kaynaksiz ? '–' : ftShort(conv(v, t), usd));
@@ -260,7 +260,7 @@ function FtJournal({ b, nowT }) {
   );
 }
 
-export default function FeeTakip({ feeTakip, feeTakipError, pasifMarkalar, satisRows, kurUSD }) {
+export default function FeeTakip({ feeTakip, feeTakipError, pasifMarkalar, satisRows, kurUSD, kurYil }) {
   const [sec, setSec] = useState(null);
   const [sort, setSort] = useState({ key: 'cur', dir: -1 });
   const analiz = useMemo(() => (feeTakip && feeTakip.length ? analyzeFeeTakip(feeTakip, new Date()) : null), [feeTakip]);
@@ -401,7 +401,7 @@ export default function FeeTakip({ feeTakip, feeTakipError, pasifMarkalar, satis
         <div className={`${FT_CARD} p-5`}>
           <h3 className="font-serif text-lg text-slate-900 dark:text-slate-50 mb-1">Hizmet × Ay Matrisi</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">Boş hücre = hizmet yok (0). Renkli hücreler o ay değişen hizmetleri gösterir.</p>
-          <FtMatrix b={b} nowT={nowT} kurUSD={kurUSD} />
+          <FtMatrix b={b} nowT={nowT} kurUSD={kurUSD} kurYil={kurYil} />
         </div>
 
         <div className={`${FT_CARD} p-5`}>
@@ -461,7 +461,7 @@ export default function FeeTakip({ feeTakip, feeTakipError, pasifMarkalar, satis
     <div className="flex flex-col gap-5">
       <div className={`${FT_CARD} p-5`}>
         <h2 className="font-serif text-lg text-slate-900 dark:text-slate-50 mb-1">Marka Bazlı Fee Takibi</h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">Kaynak: FEE 2026 YENİ › FEE TAKİP. Marka adına tıklayınca hizmet bazlı geçmiş, değişim günlüğü ve yorumlar açılır.</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">Kaynak: FEE {kurYil} YENİ › FEE TAKİP. Marka adına tıklayınca hizmet bazlı geçmiş, değişim günlüğü ve yorumlar açılır.</p>
         <div className="flex items-center gap-1.5 sm:gap-3 pb-2 text-[10px] sm:text-[11px] uppercase tracking-wide text-slate-400 dark:text-slate-500">
           <span className="w-4 sm:w-5 shrink-0" />
           <button type="button" onClick={() => toggleSort('name')} className="flex-1 min-w-0 text-left uppercase">Marka{arrow('name')}</button>

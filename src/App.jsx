@@ -27,7 +27,8 @@ function Spinner({ text }) {
 function FinansApp({ user, onLogout }) {
   const [izle, setIzle] = useState(null); // admin: görüntülenen kullanıcı
   const [donus, setDonus] = useState(false);
-  const { loading, error, data, reload, unauthorized } = useFinansData(izle?.email);
+  const [yil, setYil] = useState(null); // null: sunucu varsayılanı (içinde bulunulan yıl)
+  const { loading, error, data, reload, unauthorized } = useFinansData(izle?.email, yil);
 
   // Oturum sunucuda sona erdiyse (12 saat dolduysa ya da yetki kaldırıldıysa) giriş ekranına dön
   useEffect(() => { if (unauthorized) onLogout(); }, [unauthorized, onLogout]);
@@ -64,6 +65,7 @@ function FinansApp({ user, onLogout }) {
       izleniyor={!!izle}
       onViewAs={(u) => { setDonus(false); setIzle(u); }}
       data={data}
+      onYilDegis={setYil}
       user={izle || user}
       onLogout={onLogout}
       lastUpdatedFee={data.lastUpdatedFee}

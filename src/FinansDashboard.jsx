@@ -182,7 +182,7 @@ function KartIzgara({ ogeler, onSec }) {
   );
 }
 
-export default function FinansDashboard({ data, user, izleniyor, onViewAs, baslangicSayfa, onLogout, lastUpdatedFee, lastUpdatedOdeme, onRefresh, refreshing }) {
+export default function FinansDashboard({ data, onYilDegis, user, izleniyor, onViewAs, baslangicSayfa, onLogout, lastUpdatedFee, lastUpdatedOdeme, onRefresh, refreshing }) {
   // Kullanıcının izinli sayfaları (sunucu zaten yalnızca bu sayfaların verisini gönderir); admin ayrıca Yönetim sayfasını görür
   const izinli = user?.pages || [];
   // Süre Analiz üç ayrı yetkidir (müşteri / personel / departman); menüde tek sayfa olarak görünür
@@ -221,7 +221,13 @@ export default function FinansDashboard({ data, user, izleniyor, onViewAs, basla
     return () => window.removeEventListener('keydown', onKey);
   }, [seciliMarka]);
 
-  const { months, ciro, ciroUSD, giderUSD, gider, expenseItemDefs, giderYapisi, revenueRaw, alacaklarData: alacaklarHam, nakitAkisiData, totals2026, totals2025, tahminiProjeToplam, ayDurumu, pasifMarkalar } = data;
+  const { months, ciro, ciroUSD, giderUSD, gider, expenseItemDefs, giderYapisi, revenueRaw, alacaklarData: alacaklarHam, nakitAkisiData, totals2026, totalsByYear, tahminiProjeToplam, ayDurumu, pasifMarkalar } = data;
+  // Yıl ve kıyaslama yılı: DASH sekmesindeki yıl satırlarından (2025, 2026 ...) seçilir; varsayılan = bir önceki yıl
+  const aktifYil = data.yil || 2026;
+  const karsYillari = Object.keys(totalsByYear || {}).map(Number).filter((y) => y < aktifYil).sort((a, b) => a - b);
+  const [karsYilSecim, setKarsYilSecim] = useState(null);
+  const karsYil = karsYillari.includes(karsYilSecim) ? karsYilSecim : karsYillari[karsYillari.length - 1] || aktifYil - 1;
+  const totals2025 = (totalsByYear || {})[karsYil] || null;
   // Alacak kaynağı KDV dahildir; KDV'siz görünümde 1,14'e bölünür (yaşlandırma gün ağırlıkları da aynı oranda ölçeklenir)
   const KDV_CARPANI = 1.14;
   const alacakOlcekle = (kdv) => alacaklarHam.map(([n, t, g, f, y]) => {
@@ -359,7 +365,7 @@ export default function FinansDashboard({ data, user, izleniyor, onViewAs, basla
   const tahminiGiderToplam = totals.totalGider - confirmedGider;
   const itemAmountForMonths = (vals, monthNames) => monthNames.reduce((s, m) => s + vals[months.indexOf(m)], 0);
 
-  // 2025'in aylık kırılımı olmadığı için, kesinleşmiş ay sayısına göre orantılı (n/12) baz alınır
+  // Kıyaslama yılının aylık kırılımı olmadığı için, kesinleşmiş ay sayısına göre orantılı (n/12) baz alınır
   const prorate2025 = (val) => (confirmedCount / 12) * (val || 0);
   const ciro2025Prorated = prorate2025(totals.ciro2025);
   const kar2025Prorated = prorate2025(totals.kar2025);
@@ -587,7 +593,19 @@ export default function FinansDashboard({ data, user, izleniyor, onViewAs, basla
           {page === 'dashboard' && (
             <div className="flex flex-col gap-4">
               <div className="flex items-center justify-between flex-wrap gap-2 -mb-1">
-                <p className="text-xs text-slate-400 dark:text-slate-500">Yeşil oranlar 2025'e göre değişimi gösterir (2025 → 2026)</p>
+                <div className="flex items-center gap-2 flex-wrap text-xs text-slate-400 dark:text-slate-500">
+                  <span>Yeşil oranlar {karsYil}'e göre değişimi gösterir ({karsYil} → {aktifYil})</span>
+                  {karsYillari.length > 1 && (
+                    <select value={karsYil} onChange={(e) => setKarsYilSecim(Number(e.target.value))} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md px-1.5 py-0.5 text-slate-600 dark:text-slate-300" aria-label="Kıyaslama yılı">
+                      {karsYillari.map((y) => <option key={y} value={y}>{y}'e göre</option>)}
+                    </select>
+                  )}
+                  {(data.yillar || []).length > 1 && (
+                    <select value={aktifYil} onChange={(e) => onYilDegis && onYilDegis(Number(e.target.value))} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md px-1.5 py-0.5 text-slate-600 dark:text-slate-300" aria-label="Yıl">
+                      {data.yillar.map((y) => <option key={y} value={y}>{y}</option>)}
+                    </select>
+                  )}
+                </div>
                 <div className="flex gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-1">
                   <button
                     onClick={() => setDashCurrency('TL')}
@@ -609,35 +627,35 @@ export default function FinansDashboard({ data, user, izleniyor, onViewAs, basla
               </div>
               {dashCurrency === 'TL' ? (
                 <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
-                  <KpiCard icon={Wallet} label="Ciro" value={'₺' + fmtM(confirmedCiro)} delta={confirmedCiroBuyume} compareLabel={'₺' + fmtM(ciro2025Prorated) + ' (2025)'} />
-                  <KpiCard icon={Wallet} label="Tahmini Ciro" value={'₺' + fmtM(totals.totalCiro)} delta={totals.ciroBuyume} compareLabel={'₺' + fmtM(totals.ciro2025) + ' (2025)'} />
-                  <KpiCard icon={PiggyBank} label="Net Kar" value={'₺' + fmtM(confirmedKar)} delta={confirmedKarBuyume} compareLabel={'₺' + fmtM(kar2025Prorated) + ' (2025)'} />
-                  <KpiCard icon={PiggyBank} label="Tahmini Net Kar" value={'₺' + fmtM(totals.totalKar)} delta={totals.karBuyume} compareLabel={'₺' + fmtM(totals.kar2025) + ' (2025)'} />
-                  <KpiCard icon={Percent} label="Kar Marjı" value={pct(confirmedKarMarji)} delta={confirmedKarMarji - karMarji2025Prorated} deltaSuffix=" puan" compareLabel={pct(karMarji2025Prorated) + ' (2025)'} />
-                  <KpiCard icon={Percent} label="Tahmini Kar Marjı" value={pct(totals.karMarji)} delta={totals.karMarji - totals.karMarji2025} deltaSuffix=" puan" compareLabel={pct(totals.karMarji2025) + ' (2025)'} />
+                  <KpiCard icon={Wallet} label="Ciro" value={'₺' + fmtM(confirmedCiro)} delta={confirmedCiroBuyume} compareLabel={'₺' + fmtM(ciro2025Prorated) + ` (${karsYil})`} />
+                  <KpiCard icon={Wallet} label="Tahmini Ciro" value={'₺' + fmtM(totals.totalCiro)} delta={totals.ciroBuyume} compareLabel={'₺' + fmtM(totals.ciro2025) + ` (${karsYil})`} />
+                  <KpiCard icon={PiggyBank} label="Net Kar" value={'₺' + fmtM(confirmedKar)} delta={confirmedKarBuyume} compareLabel={'₺' + fmtM(kar2025Prorated) + ` (${karsYil})`} />
+                  <KpiCard icon={PiggyBank} label="Tahmini Net Kar" value={'₺' + fmtM(totals.totalKar)} delta={totals.karBuyume} compareLabel={'₺' + fmtM(totals.kar2025) + ` (${karsYil})`} />
+                  <KpiCard icon={Percent} label="Kar Marjı" value={pct(confirmedKarMarji)} delta={confirmedKarMarji - karMarji2025Prorated} deltaSuffix=" puan" compareLabel={pct(karMarji2025Prorated) + ` (${karsYil})`} />
+                  <KpiCard icon={Percent} label="Tahmini Kar Marjı" value={pct(totals.karMarji)} delta={totals.karMarji - totals.karMarji2025} deltaSuffix=" puan" compareLabel={pct(totals.karMarji2025) + ` (${karsYil})`} />
                 </div>
               ) : (
                 <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
-                  <KpiCard icon={Wallet} label="Ciro $" value={'$' + fmtM(confirmedCiroUSD)} delta={confirmedCiroUSDBuyume} compareLabel={'$' + fmtM(ciroUSD2025Prorated) + ' (2025)'} />
-                  <KpiCard icon={Wallet} label="Tahmini Ciro $" value={'$' + fmtM(totals.ciroUSD2026)} delta={totals.ciroUSDBuyume} compareLabel={'$' + fmtM(totals.ciroUSD2025) + ' (2025)'} />
-                  <KpiCard icon={PiggyBank} label="Net Kar $" value={'$' + fmtM(confirmedKarUSD)} delta={confirmedKarUSDBuyume} compareLabel={'$' + fmtM(karUSD2025Prorated) + ' (2025)'} />
-                  <KpiCard icon={PiggyBank} label="Tahmini Net Kar $" value={'$' + fmtM(totals.netKarUSD2026)} delta={totals.karUSDBuyume} compareLabel={'$' + fmtM(totals.netKarUSD2025) + ' (2025)'} />
-                  <KpiCard icon={Percent} label="Kar Marjı $" value={pct(confirmedKarMarjiUSD)} delta={confirmedKarMarjiUSD - karMarjiUSD2025Prorated} deltaSuffix=" puan" compareLabel={pct(karMarjiUSD2025Prorated) + ' (2025)'} />
-                  <KpiCard icon={Percent} label="Tahmini Kar Marjı $" value={pct(totals.karMarjiUSD2026)} delta={totals.karMarjiUSD2026 - totals.karMarjiUSD2025} deltaSuffix=" puan" compareLabel={pct(totals.karMarjiUSD2025) + ' (2025)'} />
+                  <KpiCard icon={Wallet} label="Ciro $" value={'$' + fmtM(confirmedCiroUSD)} delta={confirmedCiroUSDBuyume} compareLabel={'$' + fmtM(ciroUSD2025Prorated) + ` (${karsYil})`} />
+                  <KpiCard icon={Wallet} label="Tahmini Ciro $" value={'$' + fmtM(totals.ciroUSD2026)} delta={totals.ciroUSDBuyume} compareLabel={'$' + fmtM(totals.ciroUSD2025) + ` (${karsYil})`} />
+                  <KpiCard icon={PiggyBank} label="Net Kar $" value={'$' + fmtM(confirmedKarUSD)} delta={confirmedKarUSDBuyume} compareLabel={'$' + fmtM(karUSD2025Prorated) + ` (${karsYil})`} />
+                  <KpiCard icon={PiggyBank} label="Tahmini Net Kar $" value={'$' + fmtM(totals.netKarUSD2026)} delta={totals.karUSDBuyume} compareLabel={'$' + fmtM(totals.netKarUSD2025) + ` (${karsYil})`} />
+                  <KpiCard icon={Percent} label="Kar Marjı $" value={pct(confirmedKarMarjiUSD)} delta={confirmedKarMarjiUSD - karMarjiUSD2025Prorated} deltaSuffix=" puan" compareLabel={pct(karMarjiUSD2025Prorated) + ` (${karsYil})`} />
+                  <KpiCard icon={Percent} label="Tahmini Kar Marjı $" value={pct(totals.karMarjiUSD2026)} delta={totals.karMarjiUSD2026 - totals.karMarjiUSD2025} deltaSuffix=" puan" compareLabel={pct(totals.karMarjiUSD2025) + ` (${karsYil})`} />
                 </div>
               )}
 
               {dashCurrency === 'TL' && (
                 <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
-                  <KpiCard icon={Receipt} label="Gider" value={'₺' + fmtM(confirmedGider)} delta={confirmedGiderBuyume} compareLabel={'₺' + fmtM(gider2025Prorated) + ' (2025)'} />
-                  <KpiCard icon={Receipt} label="Tahmini Gider" value={'₺' + fmtM(totals.totalGider)} delta={totals.giderBuyume} compareLabel={'₺' + fmtM(totals.gider2025) + ' (2025)'} />
+                  <KpiCard icon={Receipt} label="Gider" value={'₺' + fmtM(confirmedGider)} delta={confirmedGiderBuyume} compareLabel={'₺' + fmtM(gider2025Prorated) + ` (${karsYil})`} />
+                  <KpiCard icon={Receipt} label="Tahmini Gider" value={'₺' + fmtM(totals.totalGider)} delta={totals.giderBuyume} compareLabel={'₺' + fmtM(totals.gider2025) + ` (${karsYil})`} />
                 </div>
               )}
 
               {dashCurrency === 'USD' && (
                 <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
-                  <KpiCard icon={Receipt} label="Gider $" value={'$' + fmtM(confirmedGiderUSD)} delta={confirmedGiderUSDBuyume} compareLabel={'$' + fmtM(giderUSD2025Prorated) + ' (2025)'} />
-                  <KpiCard icon={Receipt} label="Tahmini Gider $" value={'$' + fmtM(totals.giderUSD2026)} delta={totals.giderUSDBuyume} compareLabel={'$' + fmtM(totals.giderUSD2025) + ' (2025)'} />
+                  <KpiCard icon={Receipt} label="Gider $" value={'$' + fmtM(confirmedGiderUSD)} delta={confirmedGiderUSDBuyume} compareLabel={'$' + fmtM(giderUSD2025Prorated) + ` (${karsYil})`} />
+                  <KpiCard icon={Receipt} label="Tahmini Gider $" value={'$' + fmtM(totals.giderUSD2026)} delta={totals.giderUSDBuyume} compareLabel={'$' + fmtM(totals.giderUSD2025) + ` (${karsYil})`} />
                 </div>
               )}
 
@@ -1348,7 +1366,7 @@ export default function FinansDashboard({ data, user, izleniyor, onViewAs, basla
           {page === 'disOdemeler' && menuIzinli.includes('disOdemeler') && (
             <Suspense fallback={<div className="p-6 text-sm text-slate-500">Yükleniyor...</div>}><DisOdemeler admin={user?.role === 'admin'} /></Suspense>
           )}
-          {page === 'feeTakip' && <FeeTakip feeTakip={data.feeTakip} feeTakipError={data.feeTakipError} pasifMarkalar={pasifMarkalar} satisRows={data.satis?.rows} kurUSD={data.kurUSD} />}
+          {page === 'feeTakip' && <FeeTakip feeTakip={data.feeTakip} feeTakipError={data.feeTakipError} pasifMarkalar={pasifMarkalar} satisRows={data.satis?.rows} kurUSD={data.kurUSD} kurYil={aktifYil} />}
           {page === 'yorumlar' && (
             <div className="flex flex-col gap-5">
               <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5">

@@ -21,14 +21,15 @@ export default async function handler(req, res) {
       if (!hedef) return json(res, 404, { error: 'Kullanıcı bulunamadı' });
       user = hedef;
     }
-    const src = await fetchSources();
+    const istenenYil = new URL(req.url, 'http://x').searchParams.get('yil');
+    const src = await fetchSources(process.env, istenenYil);
     // Süre: Everhour (canlı). Alınamazsa yedek olarak son dışa aktarılan rapora düşer.
     let sure = sureler;
     let sureError = null;
     if (groupsFor(user.pages).has('SURE')) {
       try {
         const now = new Date();
-        const ev = applyMap(await getEverhour({ key: process.env.EVERHOUR_API_KEY, year: now.getFullYear(), upToMonth: now.getMonth() + 1 }), await readMap());
+        const ev = applyMap(await getEverhour({ key: process.env.EVERHOUR_API_KEY, year: src.yil, upToMonth: src.yil === now.getFullYear() ? now.getMonth() + 1 : src.yil < now.getFullYear() ? 12 : 1 }), await readMap());
         await kaydetKisiOzet(ev.personel);
         sure = { kaynak: 'Everhour', rows: ev.rows, personel: ev.personel, departman: await readDepartman(), pasif: await readPasif() };
       } catch (e) { sureError = e.message; }
@@ -38,6 +39,8 @@ export default async function handler(req, res) {
     if (user.role === 'admin' && groupsFor(user.pages).has('PERSONEL') && sure) sure = { ...sure, maliyet: await readMaliyet() };
     const out = filterData({ ...src, yorumlar, sureler: sure }, user.pages);
     out.satisError = src.satisError;
+    out.yil = src.yil;
+    out.yillar = src.yillar;
     out.sureError = sureError;
     out.ayarlar = await readAyarlar(); // kırmızı baraj değerleri (herkese)
     return json(res, 200, out);

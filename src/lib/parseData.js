@@ -88,18 +88,20 @@ export function parseGiderler(giderlerRows) {
   if (!Array.isArray(giderlerRows)) return { expenseItemDefs: [], giderPerMonth: new Array(12).fill(0) };
 
   const EXCLUDE = ['GENEL TOPLAM', 'DİĞER İŞLETME GİDERLERİ'];
+  // Başlık yıla göre değişir: "2026 GİDER KALEMİ", "2027 GİDER KALEMİ" ...
+  const GK = Object.keys(giderlerRows[0] || {}).find((k) => /^\d{4}\s+GİDER KALEMİ$/i.test(String(k).trim())) || '2026 GİDER KALEMİ';
   const itemRows = giderlerRows.filter((r) => {
-    const name = String(r['2026 GİDER KALEMİ'] || '').trim().toUpperCase();
+    const name = String(r[GK] || '').trim().toUpperCase();
     return name && !EXCLUDE.includes(name);
   });
 
   const expenseItemDefs = itemRows.map((r) => {
-    const name = toTitleCaseTR(r['2026 GİDER KALEMİ']);
+    const name = toTitleCaseTR(r[GK]);
     const vals = GIDERLER_MONTH_KEYS.map((mk) => num(r[mk]));
     return [name, vals];
   });
 
-  const genelToplamRow = giderlerRows.find((r) => String(r['2026 GİDER KALEMİ'] || '').trim().toUpperCase() === 'GENEL TOPLAM');
+  const genelToplamRow = giderlerRows.find((r) => String(r[GK] || '').trim().toUpperCase() === 'GENEL TOPLAM');
   const giderPerMonth = GIDERLER_MONTH_KEYS.map((mk) => num(genelToplamRow ? genelToplamRow[mk] : 0));
 
   // Uzlaştırma kalemi: GENEL TOPLAM - kalemlerin toplamı (yuvarlama / sınıflandırılmamış fark)
@@ -154,6 +156,7 @@ export function parseDash26(dash26Raw) {
     nakitAkisiData: { kasa: 0, banka: 0, cek: 0 },
     totals2026: null,
     totals2025: null,
+    totalsByYear: {},
     ayDurumu: new Array(12).fill(null),
   };
   if (!Array.isArray(dash26Raw) || dash26Raw.length < 16) return fallback;
@@ -172,7 +175,8 @@ export function parseDash26(dash26Raw) {
   });
 
   const toplamRow = dash26Raw.find((r) => String(r[1]).trim().toUpperCase() === 'TOPLAM');
-  const row2025 = dash26Raw.find((r) => String(r[1]).trim() === '2025');
+  // Kıyaslama satırları: B sütunu tam olarak yıl olan satırlar (2025, 2026 ...)
+  const yilSatirlari = dash26Raw.filter((r) => /^\d{4}$/.test(String(r[1]).trim()));
 
   const readTotals = (row) => {
     if (!row) return null;
@@ -198,7 +202,8 @@ export function parseDash26(dash26Raw) {
     kurUSD,
     nakitAkisiData,
     totals2026: readTotals(toplamRow),
-    totals2025: readTotals(row2025),
+    totals2025: null,
+    totalsByYear: Object.fromEntries(yilSatirlari.map((r) => [String(r[1]).trim(), readTotals(r)]).filter(([, t]) => t && (t.ciro || t.toplamGider))),
     ayDurumu,
   };
 }
@@ -418,8 +423,9 @@ export class AuthError extends Error {}
 
 // Ham veri artık tarayıcıdan Google Sheets'e değil, giriş yapmış kullanıcının yetkisine göre süzülmüş olarak
 // sunucudan (/api/data) gelir. Yetkisi olmayan veri hiç gelmez; ilgili parçalar boş/sıfır olarak okunur.
-export async function fetchFinansData(asEmail) {
-  const res = await fetch(asEmail ? `/api/data?as=${encodeURIComponent(asEmail)}` : '/api/data', { credentials: 'same-origin' });
+export async function fetchFinansData(asEmail, yil) {
+  const qs = [asEmail ? `as=${encodeURIComponent(asEmail)}` : '', yil ? `yil=${encodeURIComponent(yil)}` : ''].filter(Boolean).join('&');
+  const res = await fetch(qs ? `/api/data?${qs}` : '/api/data', { credentials: 'same-origin' });
   if (res.status === 401) throw new AuthError('Oturum gerekli');
   let payload = null;
   try { payload = await res.json(); } catch { /* aşağıda hata verilir */ }
@@ -441,14 +447,14 @@ export async function fetchFinansData(asEmail) {
     try { satis = parseSatisTablosu(payload.satis); satisError = null; } catch (err) { satisError = err.message || String(err); }
   }
 
-  if (feeJson.error) throw new Error(`FEE 2026 YENİ: ${feeJson.error}`);
+  if (feeJson.error) throw new Error(`FEE ${payload.yil || ''} YENİ: ${feeJson.error}`);
   if (odemeJson.error) throw new Error(`MÜŞTERİDEN GELECEK ÖDEMELER: ${odemeJson.error}`);
 
   const { expenseItemDefs, giderPerMonth } = parseGiderler(feeJson['GİDERLER']);
   const giderYapisi = buildGiderKategorileri(expenseItemDefs);
-  const { ciro, ciroUSD, giderUSD, kurUSD, nakitAkisiData, totals2026, totals2025, ayDurumu } = parseDash26(feeJson['DASH 26_RAW']);
+  const { ciro, ciroUSD, giderUSD, kurUSD, nakitAkisiData, totals2026, totalsByYear, ayDurumu } = parseDash26(feeJson[Object.keys(feeJson).find((k) => /^DASH \d{2}_RAW$/.test(k)) || 'DASH 26_RAW']);
   const revenueRaw = parseRevenueRaw(feeJson);
-  const alacaklarData = parseAlacaklar(odemeJson['2026 ÖDEME LİSTESİ']);
+  const alacaklarData = parseAlacaklar(odemeJson[`${payload.yil} ÖDEME LİSTESİ`] || odemeJson[Object.keys(odemeJson).filter((k) => /^\d{4} ÖDEME LİSTESİ$/.test(k)).sort().pop()] || odemeJson['2026 ÖDEME LİSTESİ']);
   const tahminiProjeToplam = computeTahminiToplam(revenueRaw);
 
   // Genel kontrol: MARKA DURUM listesinde olmayan marka adları (olası yazım farkı / mükerrer) tarayıcı konsoluna yazılır
@@ -490,7 +496,9 @@ export async function fetchFinansData(asEmail) {
     alacaklarData,
     nakitAkisiData,
     totals2026,
-    totals2025,
+    totalsByYear,
+    yil: payload.yil || null,
+    yillar: payload.yillar || [],
     tahminiProjeToplam,
     ayDurumu,
     pasifMarkalar,
