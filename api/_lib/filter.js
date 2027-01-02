@@ -46,10 +46,12 @@ export function filterSure(sure, g) {
 export function filterData({ fee, odeme, satis, yorumlar, sureler }, pages) {
   const g = groupsFor(pages);
   const out = { fee: {}, odeme: { '2026 ÖDEME LİSTESİ': [] }, satis: null, yorumlar: null, sureler: null };
+  // Sekme adları yıla göre değişir (DASH 26_RAW, DASH 27_RAW ...)
+  const dashKey = fee ? Object.keys(fee).find((k) => /^DASH \d{2}_RAW$/.test(k)) : null;
   if (fee) {
     out.fee._lastUpdated = fee._lastUpdated;
     out.fee['MARKA DURUM'] = fee['MARKA DURUM'];
-    out.fee['DASH 26_RAW'] = filterDash(fee['DASH 26_RAW'], g);
+    if (dashKey) out.fee[dashKey] = filterDash(fee[dashKey], g);
     if (g.has('GIDER')) out.fee['GİDERLER'] = fee['GİDERLER'];
     if (g.has('GELIR')) REV_KEYS.forEach((k) => { if (fee[k]) out.fee[k] = fee[k]; });
     if (g.has('FEETAKIP')) Object.keys(fee).filter((k) => /^FEE TAK[İI]P/i.test(k)).forEach((k) => { out.fee[k] = fee[k]; });
